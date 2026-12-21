@@ -7,6 +7,10 @@ import {
   RoadmapAskAiPracticeView,
   type RoadmapAskAiPracticePayload,
 } from '../components/openui/views/RoadmapAskAiPracticeView';
+import { HackathonResults } from '../components/recommendations/HackathonResults';
+import { InterviewQuestionList } from '../components/recommendations/InterviewQuestionList';
+import { JobResults } from '../components/recommendations/JobResults';
+import { SkillDemandView } from '../components/recommendations/SkillDemandView';
 
 interface PrepPageProps {
   items: StoredPrepItem[];
@@ -20,6 +24,9 @@ const KIND_LABELS: Record<StoredPrepItem['kind'], string> = {
   diagram: 'DIAGRAM',
   code: 'CODE',
   quiz: 'PRACTICE QUIZ',
+  hackathons: 'HACKATHONS',
+  interviews: 'INTERVIEW QUESTIONS',
+  jobs: 'JOBS & DEMAND',
 };
 
 function formatSavedTime(iso: string): string {
@@ -43,20 +50,6 @@ export function PrepPage({
 }: PrepPageProps) {
   return (
     <div className="space-y-6 pb-12">
-      <header className="rounded-3xl border border-[#a7b785]/25 bg-[#081124]/90 p-6 backdrop-blur-xl">
-        <div className="inline-flex items-center gap-2 rounded-full border border-[#cad6a4]/30 bg-[#a7b785]/12 px-3 py-1 text-[11px] font-mono uppercase tracking-wider text-[#cad6a4]">
-          <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Saved Prep Deck</span>
-        </div>
-        <h1 className="mt-2 text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-          Your Saved Study Items
-        </h1>
-        <p className="mt-1 text-xs sm:text-sm text-slate-400 max-w-2xl">
-          Concepts, diagrams, code examples, and practice quizzes explicitly saved from Roadmap Ask
-          AI. Stored locally in your browser.
-        </p>
-      </header>
-
       {storageError && (
         <div
           role="alert"
@@ -152,6 +145,26 @@ export function PrepPage({
                   difficulty={item.payload.difficulty}
                   questions={item.payload.questions}
                 />
+              )}
+              {item.kind === 'hackathons' && (
+                <HackathonResults hackathons={item.payload.hackathons} />
+              )}
+              {item.kind === 'interviews' && (
+                <InterviewQuestionList questions={item.payload.questions} />
+              )}
+              {item.kind === 'jobs' && (
+                <div className="space-y-4">
+                  {item.payload.skillDemand.length > 0 && (
+                    <SkillDemandView
+                      items={item.payload.skillDemand}
+                      sampleSize={item.payload.sampleSize}
+                      fetchedAt={item.payload.fetchedAt ?? null}
+                      activeFilterSkillId={null}
+                      onToggleFilterSkill={() => {}}
+                    />
+                  )}
+                  <JobResults jobs={item.payload.jobs} />
+                </div>
               )}
             </article>
           ))}

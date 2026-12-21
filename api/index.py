@@ -10,8 +10,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from api.config import IS_VERCEL, get_cors_origins, load_settings
 from api.exceptions import register_exception_handlers
 from api.logger import get_logger, request_id_var, setup_logging
+from api.routes.recommendations import router as recommendations_router
 from api.routes.roadmap import router as roadmap_router
 from api.services.llm import close_llm_client
+from api.services.monid import close_monid_client
 
 APP_START_TIME = time.monotonic()
 
@@ -42,10 +44,12 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         setup_logging()
         logger.warning("BridgeSkill backend started with default settings")
 
-    yield
-
-    close_llm_client()
-    logger.info("BridgeSkill backend shutdown complete")
+    try:
+        yield
+    finally:
+        await close_monid_client()
+        close_llm_client()
+        logger.info("BridgeSkill backend shutdown complete")
 
 
 app = FastAPI(
@@ -118,6 +122,7 @@ app.add_middleware(
 )
 
 app.include_router(roadmap_router, prefix="/api")
+app.include_router(recommendations_router, prefix="/api")
 
 
 @app.get("/api/health")
@@ -136,6 +141,8 @@ def readiness_check() -> dict[str, Any]:
             "version": "0.1.0",
             "settings_loaded": True,
             "api_key_configured": settings.has_nebius_key,
+            "monid_configured": settings.has_monid_key,
+            "monid_cost_caps_configured": settings.has_monid_cost_caps,
             "model": settings.llm_model,
             "uptime_sec": uptime_sec,
         }

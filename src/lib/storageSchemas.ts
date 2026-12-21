@@ -10,7 +10,8 @@ export const WORKSPACE_STORAGE_KEY = 'bridgeskill_user_workspace';
 export const SKILL_GAP_STORAGE_KEY = 'bridgeskill_skill_gap';
 export const USER_PROFILE_STORAGE_KEY = 'bridgeskill_user_profile';
 
-export const WORKSPACE_SCHEMA_VERSION = 'v2-workspace';
+export const WORKSPACE_SCHEMA_VERSION = 'v3-workspace';
+export const LEGACY_WORKSPACE_SCHEMA_VERSION = 'v2-workspace';
 export const SKILL_GAP_SCHEMA_VERSION = 'v2-skill-gap';
 export const USER_PROFILE_SCHEMA_VERSION = 'v2-user-profile';
 
@@ -47,8 +48,19 @@ const StoredRoadmapSchema = z.object({
   tasks: z.array(StoredTaskSchema),
 });
 
+export const LegacyStoredWorkspaceV2Schema = z.object({
+  schemaVersion: z.literal(LEGACY_WORKSPACE_SCHEMA_VERSION),
+  onboarded: z.literal(true),
+  careerPrompt: z.string(),
+  roadmap: StoredRoadmapSchema.nullable(),
+  roadmaps: z.array(StoredRoadmapSchema).optional(),
+  activeRoadmapId: z.string().optional(),
+  updatedAt: NonEmptyStringSchema,
+});
+
 export const StoredWorkspaceSchema = z.object({
   schemaVersion: z.literal(WORKSPACE_SCHEMA_VERSION),
+  workspaceId: NonEmptyStringSchema,
   onboarded: z.literal(true),
   careerPrompt: z.string(),
   roadmap: StoredRoadmapSchema.nullable(),
@@ -59,6 +71,7 @@ export const StoredWorkspaceSchema = z.object({
 
 export interface StoredWorkspace {
   schemaVersion?: typeof WORKSPACE_SCHEMA_VERSION;
+  workspaceId: string;
   onboarded: boolean;
   careerPrompt: string;
   roadmap: RoadmapResponse | null;
@@ -104,6 +117,8 @@ export const StoredUserProfileSchema = z.object({
   targetRole: z.string(),
   careerGoal: z.string(),
   experienceLevel: NonEmptyStringSchema,
+  preferredLocation: z.string().optional(),
+  jobSource: z.enum(['crawl4ai_linkedin', 'litescrape_google']).optional(),
   knownSkills: z.array(z.string()),
   basicSkills: z.array(z.string()),
   learningGaps: z.array(z.string()),
@@ -118,6 +133,8 @@ export interface StoredUserProfile {
   targetRole: string;
   careerGoal: string;
   experienceLevel: string;
+  preferredLocation?: string;
+  jobSource?: 'crawl4ai_linkedin' | 'litescrape_google';
   knownSkills: string[];
   basicSkills: string[];
   learningGaps: string[];

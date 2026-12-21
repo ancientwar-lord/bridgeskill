@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, RotateCcw, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, Briefcase, Flame, MessageSquareText, RotateCcw, X } from 'lucide-react';
 import { DashboardHome } from './DashboardHome';
 import { PrepPage } from './PrepPage';
 import { SettingsPage } from './SettingsPage';
@@ -10,6 +10,7 @@ import { DashboardBackdrop } from '../components/dashboard/DashboardBackdrop';
 import { DashboardSidebar, type DashboardTab } from '../components/dashboard/DashboardSidebar';
 import { DashboardTopbar } from '../components/dashboard/DashboardTopbar';
 import { StatusToast } from '../components/ui/StatusToast';
+import { RecommendationDialog } from '../components/recommendations/RecommendationDialog';
 import {
   RoadmapQuizAttemptDialog,
   type ActiveQuizAttempt,
@@ -21,11 +22,26 @@ import { computeRoadmapProgress } from '../lib/roadmapProgress';
 import { computeTaskProgress } from '../lib/taskProgress';
 import {
   clearStoredWorkspace,
+  getUserLearningProfile,
   getWorkspaceRoadmaps,
   loadStoredWorkspace,
   updateStoredRoadmap,
   type StoredWorkspace,
 } from '../lib/storage';
+import { fetchRecommendationsStatus } from '../lib/recommendationsApi';
+import type {
+  RecommendationKind,
+  RecommendationStatusResponse,
+} from '../lib/recommendationsSchemas';
+import {
+  createInitialMilestoneState,
+  detectMilestoneTransition,
+  type MilestoneState,
+} from '../lib/recommendationMilestones';
+import {
+  loadMilestoneState,
+  saveMilestoneState,
+} from '../lib/recommendationMilestoneStorage';
 import {
   loadStoredPrepItems,
   removeStoredPrepItem,
@@ -56,9 +72,37 @@ export function DashboardLayout({
 
   const [prepLoadState, setPrepLoadState] = useState(() => loadStoredPrepItems());
   const [activeQuizAttempt, setActiveQuizAttempt] = useState<ActiveQuizAttempt | null>(null);
+  const [recommendationStatus, setRecommendationStatus] =
+    useState<RecommendationStatusResponse | null>(null);
+  const [activeRecDialog, setActiveRecDialog] = useState<RecommendationKind | null>(null);
+  const [milestoneState, setMilestoneState] = useState<MilestoneState>(() => {
+    const ws = loadStoredWorkspace();
+    return ws?.workspaceId
+      ? loadMilestoneState(ws.workspaceId).state
+      : createInitialMilestoneState('');
+  });
 
   const settingsSaveRef = useRef<(() => void) | null>(null);
   const resetAutoScrollRef = useRef<() => void>(() => {});
+
+  // Bootstrap recommendation status ONCE on mount — NEVER inside popup open or milestone toggle!
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchRecommendationsStatus(controller.signal)
+      .then((s) => setRecommendationStatus(s))
+      .catch(() => setRecommendationStatus(null));
+    return () => controller.abort();
+  }, []);
+
+  // Keep milestoneState aligned whenever workspaceId changes (e.g. after onboarding/reset)
+  useEffect(() => {
+    if (!workspace?.workspaceId) return;
+    setMilestoneState((prev) =>
+      prev.workspaceId === workspace.workspaceId
+        ? prev
+        : loadMilestoneState(workspace.workspaceId).state,
+    );
+  }, [workspace?.workspaceId]);
 
   const committedRoadmaps = getWorkspaceRoadmaps(workspace);
   const primaryRoadmapTitle = workspace?.roadmap?.title ?? committedRoadmaps[0]?.title;
@@ -185,18 +229,78 @@ export function DashboardLayout({
       }),
     };
 
+    const nextCommittedRoadmaps = committedRoadmaps.map((r) =>
+      r.id === updated.id ? updated : r,
+    );
+
     handleRoadmapChange(updated);
+
+    // Pure milestone detection on genuine user toggle (ZERO network calls)
+    if (!workspace?.workspaceId) return;
+    const currentMs =
+      milestoneState.workspaceId === workspace.workspaceId
+        ? milestoneState
+        : loadMilestoneState(workspace.workspaceId).state;
+
+    const detection = detectMilestoneTransition({
+      previousRoadmaps: committedRoadmaps,
+      nextRoadmaps: nextCommittedRoadmaps,
+      milestoneState: currentMs,
+    });
+
+    if (detection.detectedChanged) {
+      let persistedState = detection.nextDetectedState;
+      const canAutoOpen =
+        !showOnboarding &&
+        !isStreamingRoadmap &&
+        activeTab === 'home' &&
+        !activeQuizAttempt &&
+        !activeRecDialog &&
+        detection.trigger !== 'none';
+
+      if (canAutoOpen && detection.trigger !== 'none') {
+        if (detection.trigger === 'hackathons' && !persistedState.autoShownHackathons) {
+          persistedState = { ...persistedState, autoShownHackathons: true };
+          setActiveRecDialog('hackathons');
+        } else if (detection.trigger === 'jobs' && !persistedState.autoShownJobs) {
+          persistedState = { ...persistedState, autoShownJobs: true };
+          setActiveRecDialog('jobs');
+        } else if (
+          detection.trigger === 'interviews' &&
+          persistedState.detectedInterviewSubtaskCount >
+            persistedState.autoShownInterviewSubtaskCount
+        ) {
+          persistedState = {
+            ...persistedState,
+            autoShownInterviewSubtaskCount: persistedState.detectedInterviewSubtaskCount,
+          };
+          setActiveRecDialog('interviews');
+        }
+      }
+
+      setMilestoneState(persistedState);
+      saveMilestoneState(persistedState);
+    }
   };
 
   const handleResetWorkspace = () => {
     resetGenerationState();
     clearStoredWorkspace();
+    setActiveRecDialog(null);
+    setMilestoneState(createInitialMilestoneState(''));
     setWorkspace(null);
     setShowOnboarding(true);
     if (currentPath !== '/dashboard') {
       onNavigate('/dashboard');
     }
   };
+
+  const learningProfile = useMemo(
+    () => getUserLearningProfile(),
+    // Re-read when workspace or settings change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [workspace, settingsSaved, activeRecDialog],
+  );
 
   if (waitingForFirstStream) {
     return (
@@ -351,12 +455,40 @@ export function DashboardLayout({
         </main>
 
         {activeTab === 'home' && displayedRoadmaps.length > 0 && (
-          <RoadmapProgressHeader
-            completeSub={dashboardTotals.completed}
-            totalSub={dashboardTotals.total}
-            overallProgress={dashboardOverallPct}
-            dockedBottom
-          />
+          <>
+            <div className="pointer-events-auto absolute bottom-[68px] right-4 sm:right-6 z-30 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveRecDialog('interviews')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#cad6a4]/40 bg-[#081124]/92 px-3 py-1.5 text-[11px] font-semibold text-[#e4edd0] shadow-lg backdrop-blur-md transition hover:border-[#cad6a4] hover:bg-[#0e1b36] cursor-pointer"
+              >
+                <MessageSquareText className="h-3.5 w-3.5 text-[#cad6a4]" aria-hidden="true" />
+                <span>Interviews</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveRecDialog('hackathons')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#cad6a4]/40 bg-[#081124]/92 px-3 py-1.5 text-[11px] font-semibold text-[#e4edd0] shadow-lg backdrop-blur-md transition hover:border-[#cad6a4] hover:bg-[#0e1b36] cursor-pointer"
+              >
+                <Flame className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                <span>Hackathons</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveRecDialog('jobs')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#cad6a4]/40 bg-[#081124]/92 px-3 py-1.5 text-[11px] font-semibold text-[#e4edd0] shadow-lg backdrop-blur-md transition hover:border-[#cad6a4] hover:bg-[#0e1b36] cursor-pointer"
+              >
+                <Briefcase className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+                <span>Jobs &amp; Demand</span>
+              </button>
+            </div>
+            <RoadmapProgressHeader
+              completeSub={dashboardTotals.completed}
+              totalSub={dashboardTotals.total}
+              overallProgress={dashboardOverallPct}
+              dockedBottom
+            />
+          </>
         )}
 
         <StatusToast
@@ -374,6 +506,18 @@ export function DashboardLayout({
           attempt={activeQuizAttempt}
           onClose={() => setActiveQuizAttempt(null)}
         />
+
+        {activeRecDialog && workspace?.workspaceId && (
+          <RecommendationDialog
+            open
+            kind={activeRecDialog}
+            workspaceId={workspace.workspaceId}
+            profile={learningProfile}
+            status={recommendationStatus}
+            onSavePrepItem={handleSavePrepItem}
+            onClose={() => setActiveRecDialog(null)}
+          />
+        )}
       </div>
     </div>
   );

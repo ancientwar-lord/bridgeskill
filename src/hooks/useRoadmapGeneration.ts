@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RoadmapResponse, UserContext } from '../lib/api';
-import { saveStoredWorkspace, type StoredWorkspace } from '../lib/storage';
+import {
+  generateWorkspaceId,
+  saveStoredWorkspace,
+  type StoredWorkspace,
+} from '../lib/storage';
 import { streamRoadmapsWithOpenUI } from '../lib/streamRoadmapOpenUI';
 
 export interface PendingRoadmapRequest {
@@ -144,6 +148,7 @@ export function useRoadmapGeneration({
 
         const validatedTracks = result.validation.tracks;
         const nextWorkspace: StoredWorkspace = {
+          workspaceId: workspace?.workspaceId || generateWorkspaceId(),
           onboarded: true,
           careerPrompt: payload.prompt,
           roadmap: validatedTracks[0],

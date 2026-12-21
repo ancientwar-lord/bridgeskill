@@ -69,3 +69,39 @@ class RoadmapGenerationRequest(BaseModel):
     prompt: NonEmptyGoalText
     existingRoadmapTitle: OptionalTitleText = None
     userContext: UserContext | None = None
+
+
+RecommendationJobSource = Literal["crawl4ai_linkedin", "litescrape_google"]
+
+
+class RecommendationProfilePayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    targetRole: NonEmptyMediumText
+    experienceLevel: OptionalShortText = "Unspecified"
+    knownSkills: list[NonEmptyShortText] = Field(default_factory=list, max_length=25)
+    basicSkills: list[NonEmptyShortText] = Field(default_factory=list, max_length=25)
+    learningGaps: list[NonEmptyShortText] = Field(default_factory=list, max_length=25)
+    excludedSkills: list[NonEmptyShortText] = Field(default_factory=list, max_length=25)
+
+
+class HackathonsRefreshRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    profile: RecommendationProfilePayload
+    location: OptionalShortText = ""
+
+
+class InterviewsRefreshRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    profile: RecommendationProfilePayload
+
+
+class JobsRefreshRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    profile: RecommendationProfilePayload
+    location: NonEmptyShortText
+    jobSource: RecommendationJobSource
+    demoLimit: int = Field(default=10, ge=1, le=10)

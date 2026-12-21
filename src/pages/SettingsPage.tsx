@@ -10,11 +10,18 @@ import {
 } from '../lib/storage';
 
 const EXPERIENCE_LEVELS = [
-  'Unspecified',
+  'Fresher',
   'Student / Intern',
   'Junior (0-2 yrs)',
   'Mid-Level (2-5 yrs)',
   'Senior (5+ yrs)',
+] as const;
+
+const LOCATION_OPTIONS = ['Remote', 'India', 'US'] as const;
+
+const JOB_SOURCE_OPTIONS = [
+  { value: 'crawl4ai_linkedin', label: 'LinkedIn Jobs (Crawl4AI — full descriptions)' },
+  { value: 'litescrape_google', label: 'Google Jobs (Litescrape — alternative)' },
 ] as const;
 
 interface SettingsPageProps {
@@ -55,7 +62,11 @@ export function SettingsPage({
       loadStoredWorkspace(),
       loadStoredSkillGapState(),
     );
-    setProfile(derived);
+    setProfile((prev) => ({
+      ...derived,
+      preferredLocation: prev.preferredLocation || 'Remote',
+      jobSource: prev.jobSource || 'crawl4ai_linkedin',
+    }));
     onSavedFeedbackChange?.(false);
   };
 
@@ -66,6 +77,21 @@ export function SettingsPage({
       saveHandlerRef.current = null;
     };
   }, [handleSave, saveHandlerRef]);
+
+  const selectedExperience = EXPERIENCE_LEVELS.includes(
+    profile.experienceLevel as (typeof EXPERIENCE_LEVELS)[number],
+  )
+    ? profile.experienceLevel
+    : 'Fresher';
+
+  const selectedLocation = LOCATION_OPTIONS.includes(
+    profile.preferredLocation as (typeof LOCATION_OPTIONS)[number],
+  )
+    ? (profile.preferredLocation as (typeof LOCATION_OPTIONS)[number])
+    : 'Remote';
+
+  const selectedJobSource =
+    profile.jobSource === 'litescrape_google' ? 'litescrape_google' : 'crawl4ai_linkedin';
 
   return (
     <div className="space-y-6 pb-10">
@@ -87,7 +113,7 @@ export function SettingsPage({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <label className="space-y-1.5 block">
             <span className="text-xs font-semibold text-slate-300">Target Role</span>
             <input
@@ -102,13 +128,45 @@ export function SettingsPage({
           <label className="space-y-1.5 block">
             <span className="text-xs font-semibold text-slate-300">Experience Level</span>
             <select
-              value={profile.experienceLevel}
+              value={selectedExperience}
               onChange={(e) => updateField('experienceLevel', e.target.value)}
               className="w-full rounded-xl border border-white/10 bg-[#050c1b] px-3.5 py-2.5 text-sm text-white focus:border-[#cad6a4]/70 focus:outline-none"
             >
               {EXPERIENCE_LEVELS.map((lvl) => (
                 <option key={lvl} value={lvl}>
                   {lvl}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="space-y-1.5 block">
+            <span className="text-xs font-semibold text-slate-300">Location</span>
+            <select
+              value={selectedLocation}
+              onChange={(e) => updateField('preferredLocation', e.target.value)}
+              className="w-full rounded-xl border border-white/10 bg-[#050c1b] px-3.5 py-2.5 text-sm text-white focus:border-[#cad6a4]/70 focus:outline-none"
+            >
+              {LOCATION_OPTIONS.map((loc) => (
+                <option key={loc} value={loc}>
+                  {loc}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="space-y-1.5 block">
+            <span className="text-xs font-semibold text-slate-300">Job Source</span>
+            <select
+              value={selectedJobSource}
+              onChange={(e) =>
+                updateField('jobSource', e.target.value as 'crawl4ai_linkedin' | 'litescrape_google')
+              }
+              className="w-full rounded-xl border border-white/10 bg-[#050c1b] px-3.5 py-2.5 text-sm text-white focus:border-[#cad6a4]/70 focus:outline-none"
+            >
+              {JOB_SOURCE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
                 </option>
               ))}
             </select>
@@ -125,69 +183,6 @@ export function SettingsPage({
             className="w-full resize-none rounded-xl border border-white/10 bg-[#050c1b] px-3.5 py-2.5 text-sm text-slate-200 placeholder:text-slate-500 focus:border-[#cad6a4]/70 focus:outline-none"
           />
         </label>
-      </section>
-
-      {/* Skill Gap Summary */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-3xl border border-emerald-400/25 bg-[#081124]/85 p-5 space-y-2.5">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-300">
-            Known Skills ({profile.knownSkills.length})
-          </h3>
-          {profile.knownSkills.length === 0 ? (
-            <p className="text-xs text-slate-500">None marked yet.</p>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {profile.knownSkills.map((skill) => (
-                <span
-                  key={skill}
-                  className="rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-1 text-xs text-emerald-200"
-                >
-                  {skill}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="rounded-3xl border border-amber-400/25 bg-[#081124]/85 p-5 space-y-2.5">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-amber-300">
-            Basic Skills ({profile.basicSkills.length})
-          </h3>
-          {profile.basicSkills.length === 0 ? (
-            <p className="text-xs text-slate-500">None marked yet.</p>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {profile.basicSkills.map((skill) => (
-                <span
-                  key={skill}
-                  className="rounded-xl border border-amber-400/35 bg-amber-500/15 px-2.5 py-1 text-xs text-amber-200"
-                >
-                  {skill}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="rounded-3xl border border-indigo-400/25 bg-[#081124]/85 p-5 space-y-2.5">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-300">
-            Learning Gaps ({profile.learningGaps.length})
-          </h3>
-          {profile.learningGaps.length === 0 ? (
-            <p className="text-xs text-slate-500">None marked yet.</p>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {profile.learningGaps.map((skill) => (
-                <span
-                  key={skill}
-                  className="rounded-xl border border-indigo-400/35 bg-indigo-500/15 px-2.5 py-1 text-xs text-indigo-200"
-                >
-                  {skill}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
       </section>
 
       {/* Auto-Saved Completed Roadmap Subtasks */}

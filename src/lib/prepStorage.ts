@@ -5,6 +5,12 @@ import {
   QuizQuestionsArraySchema,
   SupportedCodeLanguageSchema,
 } from '../components/openui/schemas';
+import {
+  CanonicalHackathonSchema,
+  CanonicalJobSchema,
+  CanonicalQuestionSchema,
+  SkillDemandItemSchema,
+} from './recommendationsSchemas';
 
 export const PREP_STORAGE_KEY = 'bridgeskill_prep_items';
 export const PREP_SCHEMA_VERSION = 'v1-prep-items';
@@ -48,6 +54,24 @@ const PrepBaseMetaSchema = z.object({
   savedAt: NonEmptyStringSchema,
 });
 
+const PrepHackathonsPayloadSchema = z.object({
+  itemId: NonEmptyStringSchema,
+  hackathons: z.array(CanonicalHackathonSchema).min(1),
+});
+
+const PrepInterviewsPayloadSchema = z.object({
+  itemId: NonEmptyStringSchema,
+  questions: z.array(CanonicalQuestionSchema).min(1),
+});
+
+const PrepJobsPayloadSchema = z.object({
+  itemId: NonEmptyStringSchema,
+  jobs: z.array(CanonicalJobSchema).min(1),
+  skillDemand: z.array(SkillDemandItemSchema).default([]),
+  sampleSize: z.number().default(0),
+  fetchedAt: z.string().optional(),
+});
+
 export const StoredPrepItemSchema = z.discriminatedUnion('kind', [
   PrepBaseMetaSchema.extend({
     kind: z.literal('concept'),
@@ -64,6 +88,18 @@ export const StoredPrepItemSchema = z.discriminatedUnion('kind', [
   PrepBaseMetaSchema.extend({
     kind: z.literal('quiz'),
     payload: PrepQuizPayloadSchema,
+  }),
+  PrepBaseMetaSchema.extend({
+    kind: z.literal('hackathons'),
+    payload: PrepHackathonsPayloadSchema,
+  }),
+  PrepBaseMetaSchema.extend({
+    kind: z.literal('interviews'),
+    payload: PrepInterviewsPayloadSchema,
+  }),
+  PrepBaseMetaSchema.extend({
+    kind: z.literal('jobs'),
+    payload: PrepJobsPayloadSchema,
   }),
 ]);
 

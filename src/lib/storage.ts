@@ -1,6 +1,10 @@
 import type { RoadmapResponse } from './api';
 import { clearAllRoadmapAskAiCache } from './roadmapAskAiStorage';
+import { clearRecommendationCacheForWorkspace } from './recommendationsCache';
+import { clearMilestoneStateForWorkspace } from './recommendationMilestoneStorage';
 import {
+  LEGACY_WORKSPACE_SCHEMA_VERSION,
+  LegacyStoredWorkspaceV2Schema,
   SKILL_GAP_SCHEMA_VERSION,
   SKILL_GAP_STORAGE_KEY,
   StoredSkillGapAssessmentSchema,
@@ -17,7 +21,15 @@ import {
   type StoredWorkspace,
 } from './storageSchemas';
 
+export function generateWorkspaceId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `ws-${crypto.randomUUID()}`;
+  }
+  return `ws-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export {
+  LEGACY_WORKSPACE_SCHEMA_VERSION,
   SKILL_GAP_SCHEMA_VERSION,
   SKILL_GAP_STORAGE_KEY,
   StoredSkillGapAssessmentSchema,
@@ -62,8 +74,24 @@ export function loadStoredWorkspace(): StoredWorkspace | null {
     const raw = window.localStorage.getItem(WORKSPACE_STORAGE_KEY);
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
-    const checked = StoredWorkspaceSchema.safeParse(parsed);
-    return checked.success ? checked.data : null;
+
+    // Current v3 workspace with stable workspaceId
+    const checkedV3 = StoredWorkspaceSchema.safeParse(parsed);
+    if (checkedV3.success) return checkedV3.data;
+
+    // Explicit validated one-time migration from v2 -> v3 (preserves all data, generates workspaceId once)
+    const checkedV2 = LegacyStoredWorkspaceV2Schema.safeParse(parsed);
+    if (checkedV2.success) {
+      const migrated: StoredWorkspace = {
+        ...checkedV2.data,
+        schemaVersion: WORKSPACE_SCHEMA_VERSION,
+        workspaceId: generateWorkspaceId(),
+      };
+      saveStoredWorkspace(migrated);
+      return migrated;
+    }
+
+    return null;
   } catch {
     return null;
   }
@@ -74,6 +102,7 @@ export function saveStoredWorkspace(data: StoredWorkspace): void {
   try {
     const payload = {
       ...data,
+      workspaceId: data.workspaceId?.trim() || generateWorkspaceId(),
       schemaVersion: WORKSPACE_SCHEMA_VERSION,
     };
     const checked = StoredWorkspaceSchema.safeParse(payload);
@@ -85,12 +114,17 @@ export function saveStoredWorkspace(data: StoredWorkspace): void {
 }
 
 /**
- * Resets workspace, skill gap, profile, and Ask AI cache.
+ * Resets workspace, skill gap, profile, Ask AI cache, and current workspace's recommendation/milestone state.
  * Intentionally does NOT delete saved Prep items (`bridgeskill_prep_items`).
  */
 export function clearStoredWorkspace(): void {
   if (typeof window === 'undefined' || !window.localStorage) return;
   try {
+    const existing = loadStoredWorkspace();
+    if (existing?.workspaceId) {
+      clearRecommendationCacheForWorkspace(existing.workspaceId);
+      clearMilestoneStateForWorkspace(existing.workspaceId);
+    }
     window.localStorage.removeItem(WORKSPACE_STORAGE_KEY);
     window.localStorage.removeItem(USER_PROFILE_STORAGE_KEY);
     clearStoredSkillGapState();
@@ -229,11 +263,16 @@ export function deriveProfileFromOnboarding(
     ),
   );
 
+  const detectedLevel = skillGapState?.detectedLevel?.trim();
+  const experienceLevel =
+    detectedLevel && detectedLevel !== 'Unspecified' ? detectedLevel : 'Fresher';
+
   return {
     schemaVersion: USER_PROFILE_SCHEMA_VERSION,
     targetRole: rawRole,
     careerGoal,
-    experienceLevel: skillGapState?.detectedLevel?.trim() || 'Unspecified',
+    experienceLevel,
+    preferredLocation: 'Remote',
     knownSkills: dedupeStrings(knownSkills),
     basicSkills: dedupeStrings(basicSkills),
     learningGaps: dedupeStrings(learningGaps),
@@ -291,6 +330,11 @@ export function getUserLearningProfile(): StoredUserProfile {
   return {
     ...derived,
     ...saved,
+    experienceLevel:
+      saved.experienceLevel && saved.experienceLevel !== 'Unspecified'
+        ? saved.experienceLevel
+        : 'Fresher',
+    preferredLocation: saved.preferredLocation || 'Remote',
     schemaVersion: USER_PROFILE_SCHEMA_VERSION,
     activeTracks: hasWorkspace ? derived.activeTracks : saved.activeTracks,
     completedRoadmapSubtasks: hasWorkspace
