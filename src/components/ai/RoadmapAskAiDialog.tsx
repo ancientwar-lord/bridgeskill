@@ -8,6 +8,7 @@ import {
 import { Renderer, type ActionEvent, type OpenUIError } from '@openuidev/react-lang';
 import { AlertTriangle, BookOpen, RotateCcw } from 'lucide-react';
 import { readNdjsonResponse } from '../../lib/ndjsonReader';
+import { bridgeSkillParser } from '../../lib/openui';
 import { OPENUI_ROUTES } from '../../lib/openuiRoutes';
 import {
   roadmapAskAiLibrary,
@@ -77,7 +78,7 @@ function RoadmapAskAiRunner({
     loadValidatedCache(askAiCacheKey),
   );
   const [streamedText, setStreamedText] = useState('');
-  const [isStreaming, setIsStreaming] = useState(false);
+  const [isStreaming, setIsStreaming] = useState(() => !cachedEntry);
   const [streamError, setStreamError] = useState<string | null>(null);
   const [runtimeRenderFailed, setRuntimeRenderFailed] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -199,6 +200,50 @@ function RoadmapAskAiRunner({
 
   const activeOpenUiSource = cachedEntry ? cachedEntry.content : streamedText;
 
+  // Keep BoatWaveLoader visible until the first real streamed Ask AI component has renderable content
+  const hasStreamedComponent = useMemo(() => {
+    if (cachedEntry) return true;
+    if (!streamedText.trim()) return false;
+    try {
+      const parsed = bridgeSkillParser.parse(streamedText);
+      const root = parsed.root as unknown as {
+        typeName?: string;
+        props?: { children?: Array<{ typeName?: string; props?: { items?: unknown[] } }> };
+      } | null;
+      if (!root || root.typeName !== 'OpenUIWrapper' || !Array.isArray(root.props?.children)) {
+        return false;
+      }
+      return root.props.children.some((child) => {
+        if (child?.typeName !== 'RoadmapAskAiResponseBlock') return false;
+        const items = child.props?.items;
+        if (!Array.isArray(items) || items.length === 0) return false;
+        return items.some((rawItem) => {
+          if (!rawItem || typeof rawItem !== 'object') return false;
+          const item = rawItem as { typeName?: string; props?: Record<string, unknown> };
+          const p = item.props ?? {};
+          if (item.typeName === 'RoadmapAskAiConceptItem') {
+            return (
+              (typeof p.conceptTitle === 'string' && p.conceptTitle.trim().length > 0) ||
+              (typeof p.summary === 'string' && p.summary.trim().length > 0)
+            );
+          }
+          if (item.typeName === 'RoadmapAskAiDiagramItem') {
+            return typeof p.title === 'string' && p.title.trim().length > 0;
+          }
+          if (item.typeName === 'RoadmapAskAiCodeItem') {
+            return typeof p.code === 'string' && p.code.trim().length > 0;
+          }
+          if (item.typeName === 'RoadmapAskAiPracticeItem') {
+            return typeof p.title === 'string' && p.title.trim().length > 0;
+          }
+          return false;
+        });
+      });
+    } catch {
+      return false;
+    }
+  }, [cachedEntry, streamedText]);
+
   const completedValidation = useMemo(() => {
     if (isStreaming || !activeOpenUiSource.trim()) return null;
     return validateRoadmapAskAiResponse(activeOpenUiSource);
@@ -318,7 +363,7 @@ function RoadmapAskAiRunner({
     void startFreshStream();
   };
 
-  const showLoader = isStreaming && !activeOpenUiSource.trim() && !isFailed;
+  const showLoader = isStreaming && !hasStreamedComponent && !isFailed;
 
   useEffect(() => {
     if (!showLoader) return;
