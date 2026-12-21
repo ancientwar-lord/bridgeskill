@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: Georgia, "Times New Roman", Times, serif;
+  --color-page: #040a1a;
+  /* Ocean water color palette */
+  --color-water-crest: #b8d2e0;
+  --color-water-main: #94b6c9;
+  --color-water-mid: #6f94ab;
+  --color-water-deep: #567589;
+  --color-water-abyss: #2d4657;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --water-crest: #b8d2e0;
+    --water-main: #94b6c9;
+    --water-mid: #6f94ab;
+    --water-deep: #567589;
+    --water-abyss: #2d4657;
+  }
+
+  html,
+  body {
+    @apply m-0 h-dvh overflow-hidden bg-page font-sans text-slate-200 antialiased;
+  }
+
+  #root {
+    @apply flex h-dvh w-screen flex-col overflow-hidden;
+  }
+
+  :where(a:any-link, button):focus-visible {
+    outline: 2px solid #cad6a4;
+    outline-offset: 3px;
+  }
+}
+
+/* Horizontal scroll container without ugly native scrollbar */
+.horizontal-scroller {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.horizontal-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+/* Glass Storm Surface tinted subtly with ocean water hue */
+.glass-storm {
+  background: rgba(11, 20, 36, 0.68);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  border: 1px solid rgba(148, 182, 201, 0.22);
+  box-shadow:
+    0 12px 40px rgba(2, 8, 20, 0.55),
+    inset 0 1px 0 rgba(184, 210, 224, 0.1);
+}
+
+.glass-storm:hover {
+  border-color: rgba(148, 182, 201, 0.42);
+  box-shadow:
+    0 14px 44px rgba(86, 117, 137, 0.2),
+    inset 0 1px 0 rgba(184, 210, 224, 0.16);
+}
+
+/* Electric current flow animation for vertical step arrows */
+@keyframes currentFlowDown {
+  0% {
+    stroke-dashoffset: 34;
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.25;
+  }
+}
+
+@keyframes currentPulseDot {
+  0% {
+    transform: translateY(-2px);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(25px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .current-flow-line {
+    stroke-dasharray: 10 24;
+    animation: currentFlowDown 1.35s linear infinite;
+  }
+
+  .current-flow-dot {
+    animation: currentPulseDot 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  .scroll-cue-nudge {
+    animation: scrollCueNudge 1.8s ease-in-out infinite;
+  }
+}
+
+@keyframes scrollCueNudge {
+  0%,
+  100% {
+    transform: translateX(0);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateX(4px);
+    opacity: 1;
+  }
+}

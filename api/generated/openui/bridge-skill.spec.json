@@ -1,0 +1,528 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "OpenUIWrapper": {
+      "$ref": "#/$defs/OpenUIWrapper"
+    },
+    "SkillGapAssessmentCard": {
+      "$ref": "#/$defs/SkillGapAssessmentCard"
+    },
+    "RoadmapQuizCard": {
+      "$ref": "#/$defs/RoadmapQuizCard"
+    },
+    "RoadmapTrack": {
+      "$ref": "#/$defs/RoadmapTrack"
+    },
+    "RoadmapTask": {
+      "$ref": "#/$defs/RoadmapTask"
+    },
+    "RoadmapAskAiResponseBlock": {
+      "$ref": "#/$defs/RoadmapAskAiResponseBlock"
+    },
+    "RoadmapAskAiConceptItem": {
+      "$ref": "#/$defs/RoadmapAskAiConceptItem"
+    },
+    "RoadmapAskAiDiagramItem": {
+      "$ref": "#/$defs/RoadmapAskAiDiagramItem"
+    },
+    "RoadmapAskAiCodeItem": {
+      "$ref": "#/$defs/RoadmapAskAiCodeItem"
+    },
+    "RoadmapAskAiPracticeItem": {
+      "$ref": "#/$defs/RoadmapAskAiPracticeItem"
+    }
+  },
+  "required": [
+    "OpenUIWrapper",
+    "SkillGapAssessmentCard",
+    "RoadmapQuizCard",
+    "RoadmapTrack",
+    "RoadmapTask",
+    "RoadmapAskAiResponseBlock",
+    "RoadmapAskAiConceptItem",
+    "RoadmapAskAiDiagramItem",
+    "RoadmapAskAiCodeItem",
+    "RoadmapAskAiPracticeItem"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "OpenUIWrapper": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "badge": {
+          "type": "string"
+        },
+        "children": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/SkillGapAssessmentCard"
+              },
+              {
+                "$ref": "#/$defs/RoadmapQuizCard"
+              },
+              {
+                "$ref": "#/$defs/RoadmapTrack"
+              },
+              {
+                "$ref": "#/$defs/RoadmapAskAiResponseBlock"
+              }
+            ]
+          }
+        },
+        "layout": {
+          "type": "string",
+          "enum": [
+            "default",
+            "roadmap-ask-ai"
+          ]
+        }
+      },
+      "required": [
+        "title",
+        "summary",
+        "children"
+      ],
+      "additionalProperties": false,
+      "description": "Shared root container for every BridgeSkill OpenUI response"
+    },
+    "SkillGapAssessmentCard": {
+      "type": "object",
+      "properties": {
+        "roleTitle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "detectedLevel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "instructions": {
+          "type": "string"
+        },
+        "skills": {
+          "minItems": 4,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "category": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "category"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "roleTitle",
+        "detectedLevel",
+        "skills"
+      ],
+      "additionalProperties": false,
+      "description": "Interactive skill gap self-assessment card for a target career goal. Renders 4 to 8 unique core skills so the user can mark each skill as Know or Basic (or leave unmarked if unknown)."
+    },
+    "RoadmapQuizCard": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "difficulty": {
+          "type": "string"
+        },
+        "questions": {
+          "minItems": 4,
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "question": {
+                "type": "string",
+                "minLength": 1
+              },
+              "options": {
+                "minItems": 4,
+                "maxItems": 4,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "correctIndex": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              },
+              "explanation": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "question",
+              "options",
+              "correctIndex",
+              "explanation"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "title",
+        "questions"
+      ],
+      "additionalProperties": false,
+      "description": "Interactive multiple-choice quiz card with 4 to 5 questions for the explicit Quiz button."
+    },
+    "RoadmapTrack": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tasks": {
+          "minItems": 3,
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RoadmapTask"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "tasks"
+      ],
+      "additionalProperties": false,
+      "description": "A complete career roadmap track containing 3 to 6 ordered RoadmapTask items."
+    },
+    "RoadmapTask": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tag": {
+          "type": "string",
+          "minLength": 1
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subtasks": {
+          "minItems": 2,
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "resources": {
+          "type": "object",
+          "properties": {
+            "articles": {
+              "maxItems": 3,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "youtubeLinks": {
+              "maxItems": 2,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "tag",
+        "category",
+        "subtasks"
+      ],
+      "additionalProperties": false,
+      "description": "A single task inside a RoadmapTrack with 2 to 4 concrete subtasks and official documentation resources."
+    },
+    "RoadmapAskAiResponseBlock": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/RoadmapAskAiConceptItem"
+              },
+              {
+                "$ref": "#/$defs/RoadmapAskAiDiagramItem"
+              },
+              {
+                "$ref": "#/$defs/RoadmapAskAiCodeItem"
+              },
+              {
+                "$ref": "#/$defs/RoadmapAskAiPracticeItem"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false,
+      "description": "Ordered response container for a selected roadmap task or subtask. Must include at least one RoadmapAskAiConceptItem and only relevant optional diagram, code, or practice items. Direct RoadmapQuizCard is forbidden."
+    },
+    "RoadmapAskAiConceptItem": {
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "conceptTitle": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "keyPoints": {
+          "minItems": 3,
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "commonMistake": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "itemId",
+        "conceptTitle",
+        "summary",
+        "keyPoints",
+        "commonMistake"
+      ],
+      "additionalProperties": false,
+      "description": "Required structured engineering concept explanation item for a selected roadmap task or subtask."
+    },
+    "RoadmapAskAiDiagramItem": {
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "steps": {
+          "minItems": 3,
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "detail": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "caption": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "itemId",
+        "title",
+        "steps"
+      ],
+      "additionalProperties": false,
+      "description": "Optional inline step-flow visual diagram item (3 to 6 steps). Include only when a visual flow genuinely clarifies the concept."
+    },
+    "RoadmapAskAiCodeItem": {
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "language": {
+          "type": "string"
+        },
+        "caption": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "itemId",
+        "code",
+        "language"
+      ],
+      "additionalProperties": false,
+      "description": "Optional inline code example item. Include only when code clarifies the concept; never duplicate code in the concept summary."
+    },
+    "RoadmapAskAiPracticeItem": {
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "difficulty": {
+          "type": "string"
+        },
+        "questions": {
+          "minItems": 4,
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "question": {
+                "type": "string",
+                "minLength": 1
+              },
+              "options": {
+                "minItems": 4,
+                "maxItems": 4,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "correctIndex": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              },
+              "explanation": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "question",
+              "options",
+              "correctIndex",
+              "explanation"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "itemId",
+        "title",
+        "questions"
+      ],
+      "additionalProperties": false,
+      "description": "Optional non-interactive practice questions item with 4 to 5 complete quiz-shaped questions. Initially shows only question text with Attempt as quiz and Save quiz for later actions."
+    }
+  }
+}

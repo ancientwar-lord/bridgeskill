@@ -1,0 +1,43 @@
+{
+  "schemaVersion": "v2-bridgeskill-openui",
+  "root": "OpenUIWrapper",
+  "components": [
+    "OpenUIWrapper",
+    "SkillGapAssessmentCard",
+    "RoadmapQuizCard",
+    "RoadmapTrack",
+    "RoadmapTask",
+    "RoadmapAskAiResponseBlock",
+    "RoadmapAskAiConceptItem",
+    "RoadmapAskAiDiagramItem",
+    "RoadmapAskAiCodeItem",
+    "RoadmapAskAiPracticeItem"
+  ],
+  "spec": {
+    "file": "bridge-skill.spec.json",
+    "sha256": "aaa1f50218295ce86efd8be1303aacfa1dbbe6bf187764db2a7072a8f33f50a2",
+    "bytes": 13298
+  },
+  "modes": {
+    "ask-ai": {
+      "file": "ask-ai.txt",
+      "sha256": "e99330ab2898215eb4370fe0c3e0aaf08030dcab5062d71ed8c13c92ccdb126a",
+      "bytes": 12131
+    },
+    "skill-gap": {
+      "file": "skill-gap.txt",
+      "sha256": "8abbfbb63514752770671efc906ee8ef6336263c29594cdb29d9c6d87f9492f9",
+      "bytes": 7104
+    },
+    "generate-roadmap": {
+      "file": "generate-roadmap.txt",
+      "sha256": "d82df2210a6b5f3772498d14cdb8b6d64bd8630d97193fce55457c218c6c841c",
+      "bytes": 8749
+    },
+    "quiz": {
+      "file": "quiz.txt",
+      "sha256": "b727e7193180f3a51029a626fb59c6c3ebc95e5e9db301a9952e4aaccb06f27c",
+      "bytes": 8195
+    }
+  }
+}

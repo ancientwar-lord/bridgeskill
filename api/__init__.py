@@ -1,0 +1,1 @@
+"""BridgeSkill FastAPI backend package."""
