@@ -8,8 +8,8 @@
 
 ## Live Demo & Video
 
-- **Live Demo:** `bridgeskill-hazel.vercel.app`
-- **Demo Video:** `https://youtu.be/ehKSlhxjLbM?si=8mIvJRu06s0QQMxH`
+- [Live Demo](bridgeskill-hazel.vercel.app)
+- [Demo Video](https://youtu.be/ehKSlhxjLbM?si=8mIvJRu06s0QQMxH)
 
 ---
 
